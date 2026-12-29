@@ -1,3 +1,4 @@
+import { formatShortDate } from './dateUtils';
 import { getSessionEvents } from './sessionStore';
 import { applySetEvents, type LoggedSet } from './strengthLogUtils';
 import type { SessionRow } from './types';
@@ -208,21 +209,13 @@ export const formatVolume = (kg: number): { value: string; unit: string } =>
 /** Drops a trailing ".0" so 30 reads as "30" but 27.5 stays "27.5". */
 export const formatWeight = (kg: number): string => (Math.round(kg * 10) / 10).toString();
 
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** "Sep 17" */
-export const formatMonthDay = (ms: number): string => {
-  const d = new Date(ms);
-  return `${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
-};
-
 /** "Today", "Yesterday", "5d ago", then a plain date once it's more than a couple of weeks old. */
 export const formatDaysAgo = (ms: number, now: Date = new Date()): string => {
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(new Date(ms))) / 86_400_000);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return days <= 14 ? `${days}d ago` : formatMonthDay(ms);
+  return days <= 14 ? `${days}d ago` : formatShortDate(ms);
 };
 
 export type LoggerReference = {

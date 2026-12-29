@@ -11,7 +11,6 @@ import {
   estimateOneRepMax,
   exerciseKeyFor,
   formatDaysAgo,
-  formatMonthDay,
   formatVolume,
   formatWeight,
   initialInputFor,
@@ -155,15 +154,11 @@ describe('formatters', () => {
 describe('date formatters', () => {
   const now = new Date(2026, 8, 19, 15, 0);
 
-  it('formats a month and day', () => {
-    expect(formatMonthDay(new Date(2026, 8, 3).getTime())).toBe('Sep 3');
-  });
-
   it('describes recency relative to today, ignoring time of day', () => {
     expect(formatDaysAgo(new Date(2026, 8, 19, 1, 0).getTime(), now)).toBe('Today');
     expect(formatDaysAgo(new Date(2026, 8, 18, 23, 0).getTime(), now)).toBe('Yesterday');
     expect(formatDaysAgo(new Date(2026, 8, 14).getTime(), now)).toBe('5d ago');
-    expect(formatDaysAgo(new Date(2026, 7, 1).getTime(), now)).toBe('Aug 1');
+    expect(formatDaysAgo(new Date(2026, 7, 1).getTime(), now)).toBe('1 Aug');
   });
 });
 

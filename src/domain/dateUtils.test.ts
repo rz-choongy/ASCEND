@@ -1,4 +1,4 @@
-import { addDays, formatElapsed, formatLocalDate, startOfWeek } from './dateUtils';
+import { addDays, formatElapsed, formatLocalDate, formatShortDate, formatWeekRange, startOfWeek } from './dateUtils';
 
 describe('formatLocalDate', () => {
   it('formats dates as local YYYY-MM-DD', () => {
@@ -51,5 +51,25 @@ describe('addDays', () => {
 
   it('subtracts days for a negative offset', () => {
     expect(formatLocalDate(addDays(new Date(2026, 8, 2), -3))).toBe('2026-08-30');
+  });
+});
+
+describe('formatShortDate', () => {
+  it('puts the day before the month', () => {
+    expect(formatShortDate(new Date(2026, 8, 3).getTime())).toBe('3 Sep');
+  });
+});
+
+describe('formatWeekRange', () => {
+  it('names the month once when the week stays inside it', () => {
+    expect(formatWeekRange(new Date(2026, 11, 21))).toBe('21 – 27 Dec 2026');
+  });
+
+  it('names both months when the week crosses one', () => {
+    expect(formatWeekRange(new Date(2026, 5, 29))).toBe('29 Jun – 5 Jul 2026');
+  });
+
+  it('names both years across new year', () => {
+    expect(formatWeekRange(new Date(2026, 11, 28))).toBe('28 Dec 2026 – 3 Jan 2027');
   });
 });

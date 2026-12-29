@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { APP_VERSION, CHANGELOG, type ChangeKind } from '../changelog';
-import { formatMonthDay } from '../domain/strengthProgress';
+import { formatShortDate } from '../domain/dateUtils';
 import type { RootStackScreenProps } from '../navigation/types';
 import { ChevronLeftIcon, IconButton, font, radius, spacing, useTheme, type Shadows } from '../ui';
 import type { ThemeColors } from '../ui/tokens/colors';
@@ -17,7 +17,7 @@ const KIND_LABEL: Record<ChangeKind, string> = {
 /** Local noon, so a plain YYYY-MM-DD never slips a day across a timezone boundary. */
 const formatEntryDate = (isoDate: string): string => {
   const [year, month, day] = isoDate.split('-').map(Number);
-  return `${formatMonthDay(new Date(year, month - 1, day, 12).getTime())}, ${year}`;
+  return `${formatShortDate(new Date(year, month - 1, day, 12).getTime())} ${year}`;
 };
 
 export const ChangelogScreen = ({ navigation }: RootStackScreenProps<'Changelog'>) => {

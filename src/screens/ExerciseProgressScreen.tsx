@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   buildExerciseDetail,
-  formatMonthDay,
   formatVolume,
   formatWeight,
   sliceSeriesToRange,
@@ -12,6 +11,7 @@ import {
   type ExerciseSession,
   type StrengthMetric,
 } from '../domain/strengthProgress';
+import { formatShortDate } from '../domain/dateUtils';
 import { getExerciseNames } from '../domain/exerciseStore';
 import { getCompletedSessions } from '../domain/sessionStore';
 import type { RootStackScreenProps } from '../navigation/types';
@@ -77,7 +77,7 @@ export function ExerciseProgressScreen({ navigation, route }: RootStackScreenPro
     if (!detail) return [];
     return sliceSeriesToRange(detail.series[metric], RANGE_MONTHS[range]).map((point) => ({
       value: point.value,
-      label: formatMonthDay(point.t),
+      label: formatShortDate(point.t),
     }));
   }, [detail, metric, range]);
 
@@ -295,7 +295,7 @@ const SessionRow = ({ session, isRecord, expanded, bordered, onToggle }: Session
     <View style={bordered ? styles.sessionBordered : null}>
       <PressableScale onPress={onToggle} scaleTo={0.985} style={styles.sessionHead}>
         <View style={styles.sessionDateCol}>
-          <Text style={styles.sessionDate}>{formatMonthDay(session.startedAt)}</Text>
+          <Text style={styles.sessionDate}>{formatShortDate(session.startedAt)}</Text>
           {isRecord ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>PR</Text>

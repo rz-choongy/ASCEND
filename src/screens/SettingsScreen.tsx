@@ -3,7 +3,7 @@ import { LayoutAnimation, ScrollView, StyleSheet, Switch, Text, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Updates from 'expo-updates';
-import { ensureSelectedClimbGym, getSelectedClimbGym, gymDisplayName } from '../domain/gymStore';
+import { ensureSelectedClimbGym, getSelectedClimbGym, gymDisplayName, isUnnamedDefaultGym } from '../domain/gymStore';
 import { KilterAuthError } from '../integrations/kilter/kilterAuth';
 import { kilterAuth } from '../integrations/kilter/kilterClient';
 import { syncKilter } from '../integrations/kilter/kilterSync';
@@ -32,6 +32,7 @@ import {
   syncActiveSessionNotification,
 } from '../domain/sessionNotification';
 import { formatDaysAgo } from '../domain/strengthProgress';
+import { getClockFormat, getPhoneClockFormat, setClockFormat, type ClockFormat } from '../domain/timeFormat';
 import { APP_VERSION } from '../changelog';
 import { newerApk, offerApk } from '../release';
 import { isBugReportApiConfigured } from '../domain/bugReportApi';
@@ -80,7 +81,8 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setAccentOpen((open) => !open);
   };
-  const [gymName, setGymName] = useState('Default V-Scale');
+  const [gymName, setGymName] = useState('No gym picked');
+  const [clockFormat, setClockFormatState] = useState<ClockFormat>(getClockFormat);
   const [timerEnabled, setTimerEnabled] = useState(true);
   const [loggedVGradeEnabled, setLoggedVGradeEnabled] = useState(true);
   const [tileVRangeEnabled, setTileVRangeEnabled] = useState(true);
@@ -96,7 +98,8 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
   useFocusEffect(
     useCallback(() => {
       const gym = getSelectedClimbGym() ?? ensureSelectedClimbGym();
-      setGymName(gymDisplayName(gym));
+      setGymName(isUnnamedDefaultGym(gym) ? 'No gym picked' : gymDisplayName(gym));
+      setClockFormatState(getClockFormat());
       setTimerEnabled(getShowSessionTimer());
       setLoggedVGradeEnabled(getShowLoggedVGrade());
       setTileVRangeEnabled(getShowTileVRange());
@@ -120,6 +123,13 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
   const handleToggleTimer = (value: boolean) => {
     setTimerEnabled(value);
     setShowSessionTimer(value);
+  };
+
+  const handleClockFormat = (next: ClockFormat) => {
+    setClockFormat(next);
+    setClockFormatState(next);
+    // The live session notification quotes a start time, so it re-posts on the new clock.
+    void syncActiveSessionNotification();
   };
 
   const handleToggleLoggedVGrade = (value: boolean) => {
@@ -264,6 +274,8 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
     if (next !== mode) setMode(next);
   };
 
+  const phoneClock = getPhoneClockFormat();
+
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const handleRefineGrades = () => {
@@ -331,6 +343,22 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
                   ]}
                   value={mode}
                   onChange={setThemeMode}
+                />
+              </View>
+            }
+          />
+          <ListRow
+            title="Clock"
+            subtitle={phoneClock ? `Your phone uses ${phoneClock}` : undefined}
+            right={
+              <View style={styles.themePicker}>
+                <SegmentedControl
+                  options={[
+                    { value: '12h', label: '12h' },
+                    { value: '24h', label: '24h' },
+                  ]}
+                  value={clockFormat}
+                  onChange={handleClockFormat}
                 />
               </View>
             }
@@ -528,7 +556,7 @@ export const SettingsScreen = ({ navigation }: SettingsScreenProps) => {
           />
           <ListRow
             title="Build"
-            subtitle="Which OTA update is actually running right now"
+            subtitle="The update this phone is running"
             meta={runningUpdateLabel}
           />
           <ListRow

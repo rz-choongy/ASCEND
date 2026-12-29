@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { logBodyweight } from '../../domain/bodyweightStore';
 import { formatDaysAgo, formatWeight, parseWeightInput } from '../../domain/strengthProgress';
 import type { BodyweightLogRow } from '../../domain/types';
@@ -55,27 +55,30 @@ export const BodyweightRow = ({ latest, onLogged }: Props) => {
       </View>
 
       <Modal transparent animationType="fade" visible={isOpen} onRequestClose={close}>
-        <Pressable style={styles.backdrop} onPress={close}>
-          <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Text style={styles.modalTitle}>Log bodyweight</Text>
-            <TextInput
-              style={styles.input}
-              value={input}
-              onChangeText={setInput}
-              placeholder="Weight (kg)"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="decimal-pad"
-              autoFocus
-              selectTextOnFocus
-              returnKeyType="done"
-              onSubmitEditing={log}
-            />
-            <View style={styles.actions}>
-              <Button label="Cancel" variant="ghost" onPress={close} style={styles.action} />
-              <Button label="Log" onPress={log} disabled={!canLog} style={styles.action} />
-            </View>
+        {/* The field opens the keyboard straight away, so the card centres in the space above it. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
+          <Pressable style={styles.backdrop} onPress={close}>
+            <Pressable style={styles.modalCard} onPress={() => {}}>
+              <Text style={styles.modalTitle}>Log bodyweight</Text>
+              <TextInput
+                style={styles.input}
+                value={input}
+                onChangeText={setInput}
+                placeholder="Weight (kg)"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+                autoFocus
+                selectTextOnFocus
+                returnKeyType="done"
+                onSubmitEditing={log}
+              />
+              <View style={styles.actions}>
+                <Button label="Cancel" variant="ghost" onPress={close} style={styles.action} />
+                <Button label="Log" onPress={log} disabled={!canLog} style={styles.action} />
+              </View>
+            </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
@@ -111,11 +114,14 @@ const createStyles = (colors: ThemeColors, typography: Typography, shadows: Shad
       minWidth: 64,
       paddingHorizontal: spacing.sm,
     },
+    keyboardArea: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+    },
     backdrop: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.overlay,
       padding: spacing.md,
     },
     modalCard: {

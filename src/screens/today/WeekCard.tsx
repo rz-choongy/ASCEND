@@ -23,13 +23,14 @@ export const WeekCard = ({ week, streak, usualTarget, restLine }: Props) => {
   const styles = useMemo(() => createStyles(colors, typography), [colors, typography]);
 
   const full = week.sessions >= usualTarget;
-  const summary = full
-    ? 'Usual week done'
-    : [
-        plural(week.sessions, 'session', 'sessions'),
-        plural(week.sends, 'send', 'sends'),
-        plural(week.sets, 'set', 'sets'),
-      ].join(', ');
+  const summary =
+    [
+      week.sessions > 0 ? plural(week.sessions, 'session', 'sessions') : null,
+      week.sends > 0 ? plural(week.sends, 'send', 'sends') : null,
+      week.sets > 0 ? plural(week.sets, 'set', 'sets') : null,
+    ]
+      .filter(Boolean)
+      .join(', ') || 'No sessions yet';
   const activeIdx = week.days.flatMap((day, i) => (day.climbed || day.trained ? [i] : []));
   const first = activeIdx[0];
   const last = activeIdx[activeIdx.length - 1];

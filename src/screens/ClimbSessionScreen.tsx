@@ -113,6 +113,8 @@ const normalizeGradeOption = (grade: unknown): GradeOption | null => {
   };
 };
 
+const STRIP_HEIGHT = 10;
+
 /** What an unnamed climb session is called everywhere else (history, detail). */
 const DEFAULT_TITLE = 'Climbing session';
 
@@ -422,7 +424,7 @@ export const ClimbSessionScreen = ({ route, navigation }: ClimbSessionScreenProp
       {/* Header: close, the session's name (tap to rename) with the gym under it, elapsed time.
           Same pattern as the strength logger. */}
       <View style={styles.headerRow}>
-        <IconButton onPress={() => navigation.navigate('Tabs')} accessibilityLabel="Close">
+        <IconButton onPress={() => navigation.popTo('Tabs')} accessibilityLabel="Close">
           <CloseIcon size={16} color={colors.textPrimary} />
         </IconButton>
         <View style={styles.titleBlock}>
@@ -483,12 +485,13 @@ export const ClimbSessionScreen = ({ route, navigation }: ClimbSessionScreenProp
             { label: 'Avg grade', value: sessionStats?.avg ?? '–' },
           ]}
         />
+        {/* An empty track holds the strip's place, so the grade tiles don't move under your thumb
+            after the first climb. */}
         {stripColors.length > 0 ? (
-          <>
-            <SessionStrip colors={stripColors} style={styles.summaryStrip} />
-            <Text style={styles.summaryCaption}>Each climb in order, by tape colour</Text>
-          </>
-        ) : null}
+          <SessionStrip colors={stripColors} height={STRIP_HEIGHT} style={styles.summaryStrip} />
+        ) : (
+          <View style={[styles.summaryStrip, styles.summaryStripEmpty]} />
+        )}
       </Card>
 
       {/* Grade grid — neutral tiles, the big label in the display face, a thin tape-colour
@@ -496,7 +499,7 @@ export const ClimbSessionScreen = ({ route, navigation }: ClimbSessionScreenProp
       <Card style={styles.gradeCard}>
         <ScrollView
           style={[styles.gradeGridWrap, gradeOptions.length > 12 ? styles.gradeGridScroll : null]}
-          scrollEnabled={gradeOptions.length > 12}
+          alwaysBounceVertical={false}
           contentContainerStyle={styles.gradeGrid}
           nestedScrollEnabled
         >
@@ -563,7 +566,9 @@ export const ClimbSessionScreen = ({ route, navigation }: ClimbSessionScreenProp
           <Text style={styles.actionFlashText}>Flash {selectedGrade.label}</Text>
         </PressableScale>
       </View>
-      <Text style={styles.actionLegend}>Send = topped it · Flash = topped it first try</Text>
+      {hasLogs ? null : (
+        <Text style={styles.actionLegend}>Send = topped it · Flash = topped it first try</Text>
+      )}
 
       <Card style={styles.panel}>
         <View style={styles.panelHeaderRow}>
@@ -636,7 +641,6 @@ export const ClimbSessionScreen = ({ route, navigation }: ClimbSessionScreenProp
                   numberOfLines={1}
                 >
                   {elapsed}
-                  {isLatest ? ' · just now' : ''}
                   {log.climbName ? ` · ${log.climbName}` : ''}
                 </Text>
               </View>
@@ -792,14 +796,18 @@ const createStyles = (colors: ThemeColors, typography: Typography, shadows: Shad
   summaryStrip: {
     marginTop: spacing.xs,
   },
-  summaryCaption: {
-    ...typography.meta,
-    color: colors.textMuted,
-    marginTop: 6,
+  summaryStripEmpty: {
+    height: STRIP_HEIGHT,
+    borderRadius: STRIP_HEIGHT / 2,
+    backgroundColor: colors.fill,
   },
 
   // Grade grid — neutral tiles inside a card, tape colour as a thin bottom edge.
+  // The one part of the screen that gives way when a short phone runs out of room: down to two
+  // rows of tiles, scrolling, so Done always stays on screen.
   gradeCard: {
+    flexShrink: 1,
+    minHeight: 126,
     padding: 6,
     marginBottom: spacing.xs,
   },
@@ -866,6 +874,7 @@ const createStyles = (colors: ThemeColors, typography: Typography, shadows: Shad
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.accent,
+    marginBottom: spacing.xs,
   },
   actionSegment: {
     flex: 1,
@@ -895,7 +904,7 @@ const createStyles = (colors: ThemeColors, typography: Typography, shadows: Shad
     ...typography.meta,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 4 - spacing.xs,
     marginBottom: spacing.xs,
   },
 

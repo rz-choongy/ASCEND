@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { formatElapsed } from '../domain/dateUtils';
+import { formatClockTime, formatElapsed, formatShortDate } from '../domain/dateUtils';
 import { countExerciseData, deleteExerciseWithData } from '../domain/exerciseData';
 import {
   createExercise,
@@ -40,7 +40,6 @@ import {
   estimateOneRepMax,
   exerciseKeyFor,
   formatDaysAgo,
-  formatMonthDay,
   formatWeight,
   initialInputFor,
   findRecordSetIds,
@@ -124,13 +123,6 @@ const lastLoggedExerciseId = (sessionId: string): string | null => {
 };
 
 const QUICK_STARTS_SHOWN = 3;
-
-const formatLogTime = (ms: number): string => {
-  const date = new Date(ms);
-  const hours = `${date.getHours()}`.padStart(2, '0');
-  const minutes = `${date.getMinutes()}`.padStart(2, '0');
-  return `${hours}:${minutes}`;
-};
 
 const formatSetLabel = (set: LoggedSet): string => {
   const weightLabel = set.weight === 0 ? 'BW' : `${formatWeight(set.weight)} kg`;
@@ -595,12 +587,12 @@ export const StrengthSessionScreen = ({ route, navigation }: StrengthSessionScre
 
   const handleDone = () => {
     if (session?.status !== 'active') {
-      navigation.navigate('Tabs');
+      navigation.popTo('Tabs');
       return;
     }
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setSessionTitle(sessionId, title.trim());
-    finishSession(sessionId, () => navigation.navigate('Tabs'));
+    finishSession(sessionId, () => navigation.popTo('Tabs'));
   };
 
   if (!session) {
@@ -616,7 +608,7 @@ export const StrengthSessionScreen = ({ route, navigation }: StrengthSessionScre
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       {/* Header: close, the session's name (tap to rename), elapsed time */}
       <View style={styles.headerRow}>
-        <IconButton onPress={() => navigation.navigate('Tabs')} accessibilityLabel="Close">
+        <IconButton onPress={() => navigation.popTo('Tabs')} accessibilityLabel="Close">
           <CloseIcon size={16} color={colors.textPrimary} />
         </IconButton>
         <View style={styles.titleBlock}>
@@ -634,7 +626,7 @@ export const StrengthSessionScreen = ({ route, navigation }: StrengthSessionScre
           />
           {/* Quiet meta line, same slot as the gym on the climb logger. */}
           <Text style={styles.titleMeta} numberOfLines={1}>
-            {routine ? routine.name : `Started ${formatLogTime(session.started_at)}`}
+            {routine ? routine.name : `Started ${formatClockTime(session.started_at)}`}
           </Text>
         </View>
         {showTimer && session.status === 'active' ? (
@@ -769,7 +761,7 @@ export const StrengthSessionScreen = ({ route, navigation }: StrengthSessionScre
         ) : reference ? (
           <Text style={styles.lastTime} numberOfLines={1}>
             <Text style={styles.lastTimeLead}>Last time</Text>
-            {` · ${formatMonthDay(reference.lastAt)} · `}
+            {` · ${formatShortDate(reference.lastAt)} · `}
             {reference.lastSets
               .slice(0, LAST_TIME_SETS_SHOWN)
               .map((set) => `${set.weight === 0 ? 'BW' : `${formatWeight(set.weight)}`} × ${set.reps}`)
@@ -876,7 +868,7 @@ export const StrengthSessionScreen = ({ route, navigation }: StrengthSessionScre
               </View>
             ) : null}
             <Text style={styles.logDetail}>{formatSetLabel(set)}</Text>
-            <Text style={styles.logTime}>{formatLogTime(set.createdAt)}</Text>
+            <Text style={styles.logTime}>{formatClockTime(set.createdAt)}</Text>
           </View>
         ))}
           </View>

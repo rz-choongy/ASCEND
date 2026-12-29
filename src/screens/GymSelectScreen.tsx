@@ -10,7 +10,7 @@ import {
 } from '../domain/gymStore';
 import { autoMatchGymLogos, resolveLogoUri } from '../domain/gymLogo';
 import type { GymRow } from '../domain/types';
-import { setSessionGymId } from '../domain/sessionStore';
+import { getSessionById, setSessionGymId } from '../domain/sessionStore';
 import type { RootStackScreenProps } from '../navigation/types';
 import {
   Button,
@@ -38,7 +38,7 @@ const gradingTypeLabel = (gradingType: string): string => {
     case 'numeric':
       return 'Numeric grades';
     case 'color':
-      return 'Color grades';
+      return 'Colour grades';
     case 'v_scale':
     default:
       return 'V-Scale';
@@ -58,7 +58,9 @@ export const GymSelectScreen = ({ route, navigation }: GymSelectScreenProps) => 
     useCallback(() => {
       const selected = getSelectedClimbGym() ?? ensureSelectedClimbGym();
       setAllGyms(getGyms());
-      setSelectedGymId(selected?.id ?? null);
+      // Opened from a session, "In use" means that session's gym, which can differ from the default.
+      const sessionGymId = returnToSessionId ? getSessionById(returnToSessionId)?.gym_id : null;
+      setSelectedGymId(sessionGymId ?? selected?.id ?? null);
       let active = true;
       void autoMatchGymLogos().then((changed) => {
         if (active && changed) setAllGyms(getGyms());
@@ -66,7 +68,7 @@ export const GymSelectScreen = ({ route, navigation }: GymSelectScreenProps) => 
       return () => {
         active = false;
       };
-    }, [])
+    }, [returnToSessionId])
   );
 
   const rootGyms = useMemo(() => allGyms.filter((g) => !g.parent_id), [allGyms]);
@@ -93,7 +95,7 @@ export const GymSelectScreen = ({ route, navigation }: GymSelectScreenProps) => 
       if (!changed) {
         showDialog(
           'Gym locked for this session',
-          'Finish this climbing session before switching gyms. Logged climbs keep their original gym and grade colors.'
+          'Finish this climbing session before switching gyms. Logged climbs keep their original gym and grade colours.'
         );
         navigation.popTo('ClimbLogger', { sessionId: returnToSessionId });
         return;
@@ -222,17 +224,21 @@ export const GymSelectScreen = ({ route, navigation }: GymSelectScreenProps) => 
           const isCompany = count > 0;
 
           if (isCompany) {
+            const branchInUse = allGyms.find((g) => g.parent_id === gym.id && g.id === selectedGymId);
             return (
               <PressableScale
                 key={gym.id}
-                style={styles.gymCard}
+                style={[styles.gymCard, branchInUse ? styles.gymCardSelected : null]}
                 onPress={() => handleRootGymPress(gym)}
                 scaleTo={0.98}
               >
                 {renderLogo(gym)}
                 <View style={styles.gymTextCol}>
                   <Text style={styles.gymName}>{gym.name}</Text>
-                  <Text style={styles.gymMeta}>{`${count} branch${count === 1 ? '' : 'es'}`}</Text>
+                  <Text style={styles.gymMeta} numberOfLines={1}>
+                    {`${count} branch${count === 1 ? '' : 'es'}`}
+                    {branchInUse ? ` · ${branchInUse.name} in use` : ''}
+                  </Text>
                 </View>
                 {/* Branches inherit the parent's grades and say "edit the parent gym",
                     so the parent needs its own way into the editor. */}

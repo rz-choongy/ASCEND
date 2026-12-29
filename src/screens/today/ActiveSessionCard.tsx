@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatElapsed } from '../../domain/dateUtils';
+import { formatClockTime, formatElapsed } from '../../domain/dateUtils';
 import type { SessionRow } from '../../domain/types';
 import { Button, font, radius, spacing, useTheme } from '../../ui';
 import type { ThemeColors } from '../../ui/tokens/colors';
@@ -13,11 +13,6 @@ type Props = {
   showTimer: boolean;
   onResume: () => void;
   onFinish: () => void;
-};
-
-const formatClock = (ms: number) => {
-  const d = new Date(ms);
-  return `${`${d.getHours()}`.padStart(2, '0')}:${`${d.getMinutes()}`.padStart(2, '0')}`;
 };
 
 /** Takes the start card's place while a session is open. */
@@ -49,7 +44,7 @@ export const ActiveSessionCard = ({ session, where, showTimer, onResume, onFinis
       {showTimer ? (
         <Text style={styles.elapsed}>{formatElapsed(now - session.started_at)}</Text>
       ) : (
-        <Text style={styles.started}>Started {formatClock(session.started_at)}</Text>
+        <Text style={styles.started}>Started {formatClockTime(session.started_at)}</Text>
       )}
       <View style={styles.actions}>
         <Button label="Resume" onPress={onResume} style={styles.resume} />

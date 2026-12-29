@@ -74,11 +74,6 @@ const ensureChannel = async (Notifications: NotificationsModule): Promise<void> 
   channelReady = true;
 };
 
-const formatClock = (ms: number): string => {
-  const d = new Date(ms);
-  return `${`${d.getHours()}`.padStart(2, '0')}:${`${d.getMinutes()}`.padStart(2, '0')}`;
-};
-
 /** Where it's happening — the gym for a climb, the session title for strength. Mirrors LogScreen. */
 const describeWhere = (session: SessionRow): string => {
   if (session.type === 'climb') {
@@ -171,7 +166,7 @@ export const syncActiveSessionNotification = async (): Promise<void> => {
     const accent = ACCENT_PALETTE[getAccentColorId()]?.hex ?? ACCENT_PALETTE.teal.hex;
     const where = describeWhere(session);
     const title = session.type === 'climb' ? 'Climbing now' : 'Strength session';
-    const started = `Started ${formatClock(session.started_at)}`;
+    const started = `Started ${formatClockTime(session.started_at)}`;
     const body = where ? `${where} · ${started}` : started;
 
     // Already showing this exact content for this session — skip the dismiss+repost. Android

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -111,7 +111,9 @@ export const ExercisePickerSheet = ({
   const inFilter = (e: ExerciseRow) =>
     filter === 'all' ? true : filter === 'favorites' ? e.favorite === 1 : e.category_id === filter;
 
-  const matches = alphabetical.filter((e) => inFilter(e) && (!q || e.name.toLowerCase().includes(q)));
+  // A search covers every exercise, whatever the filter: one filed elsewhere would otherwise look
+  // missing, with no way to add it either because the name is taken.
+  const matches = alphabetical.filter((e) => (q ? e.name.toLowerCase().includes(q) : inFilter(e)));
   const exactMatch = exercises.some((e) => e.name.toLowerCase() === q);
   const browsing = !q && filter === 'all';
   const favorites = browsing ? alphabetical.filter((e) => e.favorite === 1) : [];
@@ -131,30 +133,40 @@ export const ExercisePickerSheet = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingId]);
 
-  // Leaving the edit view unmounts the name field before it can blur, so every
-  // exit path saves a pending rename first.
-  const leaveEditing = () => {
-    saveName();
-    setEditingId(null);
-  };
-  const closeSheet = () => {
-    if (editing) saveName();
-    onClose();
-  };
-  const manageCategories = () => {
-    if (editing) saveName();
-    onManageCategories();
-  };
-
-  const saveName = () => {
-    if (!editing) return;
+  /** Returns the error, if the name couldn't be saved. */
+  const saveName = (): string | null => {
+    if (!editing) return null;
     const trimmed = draftName.trim();
     if (!trimmed || trimmed === editing.name) {
       setDraftName(editing.name);
       setRenameError(null);
-      return;
+      return null;
     }
-    setRenameError(onRename(editing.id, trimmed));
+    const error = onRename(editing.id, trimmed);
+    setRenameError(error);
+    return error;
+  };
+
+  // Leaving the edit view unmounts the name field before it can blur, so every exit path saves a
+  // pending rename first. If that fails, the first try stays put to show why; leaving again with
+  // the same name gives up on it, so nobody gets stuck here.
+  const refusedName = useRef<string | null>(null);
+  const canLeave = (): boolean => {
+    if (saveName() === null || refusedName.current === draftName) {
+      refusedName.current = null;
+      return true;
+    }
+    refusedName.current = draftName;
+    return false;
+  };
+  const leaveEditing = () => {
+    if (canLeave()) setEditingId(null);
+  };
+  const closeSheet = () => {
+    if (canLeave()) onClose();
+  };
+  const manageCategories = () => {
+    if (canLeave()) onManageCategories();
   };
 
   const subtitle = (e: ExerciseRow): string => {
