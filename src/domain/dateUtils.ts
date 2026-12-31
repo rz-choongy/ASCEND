@@ -40,11 +40,33 @@ export const formatDuration = (startMs: number, endMs: number): string => {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 };
 
-
-/** "6:12 pm" -- a wall-clock time for prompts like "End at 6:12 pm". */
+/** "18:12" or "6:12 pm", whichever clock the app is showing (see timeFormat.ts). */
 export const formatClockTime = (ms: number): string => {
   const d = new Date(ms);
   const h = d.getHours();
   const m = `${d.getMinutes()}`.padStart(2, '0');
+  // Loaded on use: timeFormat opens the database, and the rest of this file is pure date maths
+  // that plenty of modules and tests import without one.
+  const { getClockFormat } = require('./timeFormat') as typeof import('./timeFormat');
+  if (getClockFormat() === '24h') return `${`${h}`.padStart(2, '0')}:${m}`;
   return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "17 Sep" */
+export const formatShortDate = (ms: number): string => {
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+};
+
+/** Mon-Sun as "21 – 27 Dec 2026", naming the month or year twice only when the week crosses one. */
+export const formatWeekRange = (weekStart: Date): string => {
+  const end = addDays(weekStart, 6);
+  const last = `${formatShortDate(end.getTime())} ${end.getFullYear()}`;
+  if (weekStart.getFullYear() !== end.getFullYear()) {
+    return `${formatShortDate(weekStart.getTime())} ${weekStart.getFullYear()} – ${last}`;
+  }
+  const sameMonth = weekStart.getMonth() === end.getMonth();
+  return `${sameMonth ? weekStart.getDate() : formatShortDate(weekStart.getTime())} – ${last}`;
 };

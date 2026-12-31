@@ -210,6 +210,28 @@ describe('countWideGradeBandClimbs / narrowWideGradeBands', () => {
     expect(JSON.parse(payloadJson)).toMatchObject({ eventId: 'e1', gradeMin: 5, gradeMax: 5 });
   });
 
+  it('keeps the climb name when it narrows a band', () => {
+    wireDb(
+      [session('s1')],
+      {
+        s1: [
+          eventRow('e1', 'CLIMB_LOGGED', {
+            gradeLabel: 'Black',
+            gradeMin: 4,
+            gradeMax: 6,
+            result: 'SEND',
+            climbName: 'Slab by the door',
+          }),
+        ],
+      }
+    );
+
+    narrowWideGradeBands();
+
+    const [, params] = mockRun.mock.calls[0];
+    expect(JSON.parse((params as string[])[3])).toMatchObject({ eventId: 'e1', climbName: 'Slab by the door' });
+  });
+
   it('never touches a still-active session, even one with a wide-band climb logged', () => {
     wireDb(
       [session('s1', 'active')],

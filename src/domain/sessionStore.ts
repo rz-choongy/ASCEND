@@ -329,6 +329,7 @@ export const narrowWideGradeBands = (): WideBandSummary => {
         gradeColor: log.gradeColor ?? null,
         gradeId: log.gradeId,
         gymId: log.gymId,
+        climbName: log.climbName ?? null,
         result: log.result,
       });
     });

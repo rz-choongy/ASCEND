@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppState,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,7 +18,15 @@ import {
   type SessionReplay,
 } from '../domain/calendarInsights';
 import { buildMonthGrid, chunkWeeks } from '../domain/calendarGrid';
-import { addDays, formatDuration, formatLocalDate, startOfWeek } from '../domain/dateUtils';
+import {
+  addDays,
+  formatClockTime,
+  formatDuration,
+  formatLocalDate,
+  formatShortDate,
+  formatWeekRange,
+  startOfWeek,
+} from '../domain/dateUtils';
 import {
   getAbandonedSessions,
   getCompletedSessions,
@@ -96,16 +105,6 @@ function groupSessionsByDay(sessions: SessionRow[], order: 'asc' | 'desc'): Sess
   return groups;
 }
 
-function formatWeekRangeLabel(weekStart: Date): string {
-  const weekEnd = addDays(weekStart, 6);
-  const startLabel = `${weekStart.getDate()} ${MONTH_NAMES[weekStart.getMonth()].slice(0, 3)}`;
-  const endLabel =
-    weekStart.getMonth() === weekEnd.getMonth()
-      ? `${weekEnd.getDate()}`
-      : `${weekEnd.getDate()} ${MONTH_NAMES[weekEnd.getMonth()].slice(0, 3)}`;
-  return `${startLabel} – ${endLabel} ${weekEnd.getFullYear()}`;
-}
-
 export function CalendarScreen() {
   const navigation = useNavigation<CalendarNavProp>();
   const { colors, typography } = useTheme();
@@ -123,14 +122,38 @@ export function CalendarScreen() {
   const [typeFilter, setTypeFilter] = useState<SessionType | null>(null);
   // Sessions closed without finishing (abandoned) instead of the normal completed ones.
   const [showDiscarded, setShowDiscarded] = useState(false);
-  // Trigger to force refresh when screen re-focuses
+  // Trigger to force refresh when the screen re-focuses or the app comes back to the front
   const [refreshKey, setRefreshKey] = useState(0);
+  const lastToday = useRef(today);
 
-  useFocusEffect(
-    useCallback(() => {
-      setRefreshKey((k) => k + 1);
-    }, [])
-  );
+  const refresh = useCallback(() => {
+    setRefreshKey((k) => k + 1);
+    // Left open past midnight: "today" has moved on, so take the selection with it, unless
+    // another day was picked.
+    const now = todayDate();
+    const previous = lastToday.current;
+    if (sameDay(now, previous)) return;
+    lastToday.current = now;
+    setSelectedDate((selected) => {
+      if (!sameDay(selected, previous)) return selected;
+      setCurrentMonth(firstOfMonth(now));
+      return now;
+    });
+  }, []);
+
+  useFocusEffect(refresh);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => sub.remove();
+  }, [refresh]);
+
+  const hasDiscarded = useMemo(() => {
+    void refreshKey;
+    return getAbandonedSessions().length > 0;
+  }, [refreshKey]);
 
   const thisMonth = firstOfMonth(today);
   const earliestMonth = new Date(thisMonth.getFullYear(), thisMonth.getMonth() - 12, 1);
@@ -186,6 +209,10 @@ export function CalendarScreen() {
     if (!canGoNext) return;
     selectMonth(1);
   }
+
+  const monthCount = typeFilter ? monthSessions.filter((s) => s.type === typeFilter).length : monthSessions.length;
+  const monthCountNoun =
+    typeFilter === 'climb' ? 'climbing session' : typeFilter === 'strength' ? 'strength session' : 'session';
 
   const selectedKey = formatLocalDate(selectedDate);
   const selectedSessions = useMemo(() => {
@@ -258,20 +285,12 @@ export function CalendarScreen() {
 
   const allGroups = useMemo(() => groupSessionsByDay(filteredAllSessions, 'desc'), [filteredAllSessions]);
 
-  function formatTime(ts: number): string {
-    const d = new Date(ts);
-    const h = `${d.getHours()}`.padStart(2, '0');
-    const min = `${d.getMinutes()}`.padStart(2, '0');
-    return `${h}:${min}`;
-  }
-
   function formatSessionTitle(session: SessionRow): string {
     return session.title?.trim() || (session.type === 'climb' ? 'Climbing' : 'Strength');
   }
 
   function formatGroupLabel(date: Date): string {
-    if (sameDay(date, today)) return `Today · ${date.getDate()} ${MONTH_NAMES[date.getMonth()].slice(0, 3)}`;
-    return `${WEEKDAY_FULL[date.getDay()]} · ${date.getDate()} ${MONTH_NAMES[date.getMonth()].slice(0, 3)}`;
+    return `${sameDay(date, today) ? 'Today' : WEEKDAY_FULL[date.getDay()]} · ${formatShortDate(date.getTime())}`;
   }
 
   /** One compact session row: title and time, the hardest grade as a chip, the duration. */
@@ -295,7 +314,7 @@ export function CalendarScreen() {
             {formatSessionTitle(session)}
           </Text>
           <Text style={styles.sessMeta}>
-            {formatTime(session.started_at)}
+            {formatClockTime(session.started_at)}
             {session.completed_at != null
               ? ` · ${formatDuration(session.started_at, session.completed_at)}`
               : ''}
@@ -373,17 +392,19 @@ export function CalendarScreen() {
           value={viewMode}
           onChange={setViewMode}
         />
-        <TouchableOpacity
-          onPress={() => setShowDiscarded((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: showDiscarded }}
-          hitSlop={10}
-          activeOpacity={0.6}
-        >
-          <Text style={[styles.discardedLink, showDiscarded && styles.discardedLinkActive]}>
-            {showDiscarded ? 'Hide discarded' : 'Discarded'}
-          </Text>
-        </TouchableOpacity>
+        {hasDiscarded || showDiscarded ? (
+          <TouchableOpacity
+            onPress={() => setShowDiscarded((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: showDiscarded }}
+            hitSlop={10}
+            activeOpacity={0.6}
+          >
+            <Text style={[styles.discardedLink, showDiscarded && styles.discardedLinkActive]}>
+              {showDiscarded ? 'Hide discarded' : 'Discarded'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {showDiscarded ? (
@@ -488,16 +509,13 @@ export function CalendarScreen() {
           <View style={styles.divider} />
 
           <ScrollView style={styles.sessionPanel} contentContainerStyle={panelContentStyle}>
-            <Text style={styles.panelDateLabel}>
-              {WEEKDAY_FULL[selectedDate.getDay()]}, {MONTH_NAMES[selectedDate.getMonth()]}{' '}
-              {selectedDate.getDate()}
-            </Text>
+            <Text style={styles.panelDateLabel}>{formatGroupLabel(selectedDate)}</Text>
 
             {renderDayCard(selectedSessions, sessionReplayById)}
 
-
             <Text style={styles.monthCountFooter}>
-              {monthSessions.length} session{monthSessions.length === 1 ? '' : 's'}{' '}
+              {monthCount} {monthCountNoun}
+              {monthCount === 1 ? '' : 's'}{' '}
               {showDiscarded ? 'discarded this month' : 'logged this month'}
             </Text>
           </ScrollView>
@@ -517,7 +535,7 @@ export function CalendarScreen() {
               <ChevronLeftIcon color={canGoPrevWeek ? colors.textSecondary : colors.textMuted} />
             </IconButton>
 
-            <Text style={styles.monthLabel}>{formatWeekRangeLabel(weekStart)}</Text>
+            <Text style={styles.monthLabel}>{formatWeekRange(weekStart)}</Text>
 
             <IconButton
               variant="bare"

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RecentSession } from '../../domain/dashboard';
-import { formatDuration } from '../../domain/dateUtils';
+import { formatClockTime, formatDuration, formatShortDate } from '../../domain/dateUtils';
 import { DumbbellIcon, GradeChip, GymLogo, MountainMarkIcon, font, radius, spacing, useTheme, type Shadows } from '../../ui';
 import type { ThemeColors } from '../../ui/tokens/colors';
 import type { Typography } from '../../ui/tokens/typography';
@@ -19,11 +19,11 @@ const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const whenLabel = (ms: number): string => {
   const d = new Date(ms);
   const today = new Date();
-  const time = `${`${d.getHours()}`.padStart(2, '0')}:${`${d.getMinutes()}`.padStart(2, '0')}`;
+  const time = formatClockTime(ms);
   if (d.toDateString() === today.toDateString()) return `Today · ${time}`;
   const daysAgo = Math.round((today.setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
   if (daysAgo < 7) return `${DAY_SHORT[d.getDay()]} · ${time}`;
-  return `${d.getDate()}/${d.getMonth() + 1} · ${time}`;
+  return `${formatShortDate(ms)} · ${time}`;
 };
 
 /** Climbs and strength in one newest-first list. */

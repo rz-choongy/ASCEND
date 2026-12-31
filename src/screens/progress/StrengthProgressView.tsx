@@ -55,11 +55,18 @@ export function StrengthProgressView({ sessions, scopedSessions }: Props) {
   const volume = formatVolume(totalVolume);
 
   if (strengthSessions.length === 0) {
+    const hasHistory = sessions.some((s) => s.type === 'strength');
+    // With nothing of either type in the period, the screen above already says so.
+    if (hasHistory && scopedSessions.length === 0) return null;
     return (
       <Card padded="graph" style={styles.empty}>
-        <Text style={styles.emptyTitle}>No strength sessions yet</Text>
+        <Text style={styles.emptyTitle}>
+          {hasHistory ? 'No strength sessions in this period' : 'No strength sessions yet'}
+        </Text>
         <Text style={styles.emptyCopy}>
-          Log a strength session and each exercise's trend will show up here.
+          {hasHistory
+            ? 'Pick a longer period above to see earlier ones.'
+            : "Log a strength session and each exercise's trend will show up here."}
         </Text>
       </Card>
     );
